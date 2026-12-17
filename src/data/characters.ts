@@ -1,0 +1,63 @@
+import type { CharacterId, CharacterPreset } from '../types';
+
+export const CHARACTER_PRESETS: Record<CharacterId, CharacterPreset> = {
+  male_180: {
+    id: 'male_180',
+    label: '남성 공군 (1.8m)',
+    shortLabel: '남 1.8m',
+    gender: 'male',
+    heightM: 1.8,
+    eyeHeightM: 1.66,
+    crouchEyeHeightM: 1.02,
+    shoulderWidthScale: 1.06,
+    hipWidthScale: 0.96,
+    torsoBulkScale: 1.04,
+    rankTitle: 'ROKAF 조종사 · 1.80m',
+  },
+  female_180: {
+    id: 'female_180',
+    label: '여성 공군 (1.8m)',
+    shortLabel: '여 1.8m',
+    gender: 'female',
+    heightM: 1.8,
+    eyeHeightM: 1.66,
+    crouchEyeHeightM: 1.02,
+    shoulderWidthScale: 0.92,
+    hipWidthScale: 1.04,
+    torsoBulkScale: 0.94,
+    rankTitle: 'ROKAF 조종사 · 1.80m',
+  },
+  male_130: {
+    id: 'male_130',
+    label: '남성 공군 (1.3m)',
+    shortLabel: '남 1.3m',
+    gender: 'male',
+    heightM: 1.3,
+    eyeHeightM: 1.18,
+    crouchEyeHeightM: 0.74,
+    shoulderWidthScale: 1.04,
+    hipWidthScale: 0.96,
+    torsoBulkScale: 1.02,
+    rankTitle: 'ROKAF 요원 · 1.30m',
+  },
+  female_130: {
+    id: 'female_130',
+    label: '여성 공군 (1.3m)',
+    shortLabel: '여 1.3m',
+    gender: 'female',
+    heightM: 1.3,
+    eyeHeightM: 1.18,
+    crouchEyeHeightM: 0.74,
+    shoulderWidthScale: 0.92,
+    hipWidthScale: 1.04,
+    torsoBulkScale: 0.94,
+    rankTitle: 'ROKAF 요원 · 1.30m',
+  },
+};
+
+export const CHARACTER_ORDER: CharacterId[] = [
+  'male_180',
+  'female_180',
+  'male_130',
+  'female_130',
+];
