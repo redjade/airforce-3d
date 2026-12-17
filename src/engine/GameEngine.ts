@@ -1,3 +1,4 @@
+import { drawingRatio } from './renderQuality';
 import * as THREE from 'three';
 import { FlightClub, type Course } from '../sim/FlightClub';
 import { mountainHeight } from '../world/CoastalScenery';
@@ -280,7 +281,8 @@ export class GameEngine {
   private prevShadowSnapZ = Number.NaN;
   private lastRenderTimeMs = 0;
   private pausedRenderedOnce = false;
-  private mpLightGraphics = false;
+  private readonly touchScreen = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+  private mpLightGraphics = this.touchScreen;
   private lastCcipWorld: THREE.Vector3 | null = null;
   private lastCcipScreenPos: { x: number; y: number; visible: boolean } | null = null;
   private readonly tmpCockpitPos = new THREE.Vector3();
@@ -288,16 +290,14 @@ export class GameEngine {
   private onSnapshot?: (snap: EngineSnapshot) => void;
 
   constructor(container: HTMLElement, onToggleLoadout?: () => void) {
-    const isCoarse =
-      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    const isCoarse = this.touchScreen;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !isCoarse,
       powerPreference: 'high-performance',
       logarithmicDepthBuffer: true,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarse ? 1.25 : 1.5));
-    this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.sizeRenderer(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -437,6 +437,7 @@ export class GameEngine {
     });
 
     window.addEventListener('resize', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
     this.applyEnvironment(this.envCycle.state, this.characterCtrl.position);
     this.world.updateEnvironment(this.envCycle.state, this.camera.position, 0, 0);
     this.showToast('주기장에서 1.3m / 1.8m 공군으로 기체 안팎을 걷고 [F]로 탑승하세요!', 5.0);
@@ -488,7 +489,7 @@ export class GameEngine {
         }
         return;
       }
-      if (now - this.lastRenderTimeMs < 15.5) {
+      if (now - this.lastRenderTimeMs < (this.touchScreen && this.mpLightGraphics ? 32 : 15.5)) {
         return;
       }
       this.lastRenderTimeMs = now;
@@ -535,6 +536,7 @@ export class GameEngine {
   public dispose(): void {
     cancelAnimationFrame(this.animFrameId);
     window.removeEventListener('resize', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.voiceChat.stopAll();
     this.mpClient.disconnect();
     this.mpRenderer.clear();
@@ -1091,11 +1093,7 @@ export class GameEngine {
   public setMobileLightGraphics(on: boolean): void {
     this.mpLightGraphics = on;
     this.mpRenderer.mobileLightMode = on;
-    const isCoarse =
-      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, on ? 1.0 : isCoarse ? 1.25 : 1.5)
-    );
+    this.handleResize();
     this.renderer.shadowMap.needsUpdate = true;
     this.showToast(
       on ? '⚡ 경량 그래픽 ON (그림자 해제 · 해상도/원거리 LOD 절감)' : '💻 고품질 그래픽 ON',
@@ -1223,6 +1221,11 @@ export class GameEngine {
     );
   }
 
+  private sizeRenderer(w: number, h: number) {
+    const ratio = drawingRatio(w, h, window.devicePixelRatio, this.touchScreen, this.mpLightGraphics);
+    this.renderer.setDrawingBufferSize(w, h, ratio);
+  }
+
   private handleResize = (): void => {
     const parent = this.renderer.domElement.parentElement;
     if (!parent) return;
@@ -1230,7 +1233,7 @@ export class GameEngine {
     const h = Math.max(1, parent.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.sizeRenderer(w, h);
     this.pausedRenderedOnce = false;
   };
 

@@ -15,8 +15,7 @@ vi.mock('three', async importOriginal => ({
   WebGLRenderer: class {
     domElement = Object.assign(new EventTarget(), { style: {}, clientWidth: 1200, clientHeight: 800 });
     shadowMap = {};
-    setSize() {}
-    setPixelRatio() {}
+    setDrawingBufferSize() {}
     dispose() {}
     render(scene: THREE.Scene) { scene.updateMatrixWorld(true); }
   },

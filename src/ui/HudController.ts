@@ -851,7 +851,7 @@ export class HudController {
     });
 
     this.aircraftMenuBtn.addEventListener('click', () => {
-      if (this.lastPlayerMode === 'piloting') {
+      if (this.lastPlayerMode === 'piloting' || this.detectedTouch) {
         this.openTopMenu = this.openTopMenu === 'aircraft' ? 'none' : 'aircraft';
       } else {
         this.openTopMenu = 'none';
@@ -1464,8 +1464,8 @@ export class HudController {
 
   private syncTopMenusDom(mode: PlayerMode): void {
     const isPiloting = mode === 'piloting';
-    const aircraftAsPopover = isPiloting && this.openTopMenu === 'aircraft';
-    const aircraftInlineShown = !isPiloting && this.onFootAircraftExpanded;
+    const aircraftAsPopover = (isPiloting || this.detectedTouch) && this.openTopMenu === 'aircraft';
+    const aircraftInlineShown = !isPiloting && !this.detectedTouch && this.onFootAircraftExpanded;
     const aircraftShown = aircraftAsPopover || aircraftInlineShown;
 
     this.aircraftBarItemsEl.classList.toggle('collapsed', !aircraftShown);
@@ -2214,6 +2214,7 @@ export class HudController {
       this.flightMoreBtn.classList.remove('active');
       setText(this.flightMoreBtn, '⚙ 기체 ▾');
     }
+    this.lightGfxBtn.setAttribute('aria-pressed', String(snap.multiplayer.mobileLightGraphics));
     this.lightGfxBtn.classList.toggle('active', snap.multiplayer.mobileLightGraphics);
     this.topBarEl.classList.toggle('hidden', isGunner);
     this.spCrewHudEl.classList.toggle(
