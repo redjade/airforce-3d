@@ -1,3 +1,4 @@
+import { installHelp, standalone } from '../install';
 import { COURSES, type Course } from '../sim/FlightClub';
 import { fleetSpec, isOriginal, fleetOrder, fleetEra, modelId, NORTH_ORDER, ERA_LABEL } from '../data/fleets';
 
@@ -1110,10 +1111,17 @@ export class HudController {
       document.fullscreenElement ??
       (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement ??
       null;
+    const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+    const canExpand = () => Boolean((typeof root.requestFullscreen === "function" && document.fullscreenEnabled !== false) ||
+      (root.webkitRequestFullscreen && (document as Document & {webkitFullscreenEnabled?:boolean}).webkitFullscreenEnabled !== false));
     const syncFullscreenUi = () => {
       const isFs = Boolean(getFsElement());
       this.fullscreenBtn.classList.toggle('active', isFs);
-      setText(this.fullscreenBtn, isFs ? '🗗' : '⛶');
+      const supported = canExpand();
+      this.fullscreenBtn.hidden = !supported && standalone();
+      this.fullscreenBtn.title = isFs ? '전체화면 종료' : supported ? '전체화면' : '홈 화면에 추가하는 방법';
+      this.fullscreenBtn.setAttribute('aria-label', this.fullscreenBtn.title);
+      setText(this.fullscreenBtn, isFs ? '🗗' : supported ? '⛶' : '앱 설치');
       this.syncTopBarLayoutFn?.();
     };
     this.fullscreenBtn.addEventListener('click', async () => {
@@ -1126,12 +1134,10 @@ export class HudController {
             );
           await exitFn?.();
         } else {
-          const el = document.documentElement as HTMLElement & {
-            webkitRequestFullscreen?: () => Promise<void>;
-          };
-          const reqFn = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el);
-          if (!reqFn) {
-            this.engine.showToast('전체화면 API를 지원하지 않는 환경입니다.', 2.2);
+          const reqFn = document.fullscreenEnabled !== false && root.requestFullscreen
+            ? root.requestFullscreen.bind(root) : root.webkitRequestFullscreen?.bind(root);
+          if (!reqFn || !canExpand()) {
+            installHelp();
           } else {
             await reqFn();
           }
@@ -1142,6 +1148,7 @@ export class HudController {
       syncFullscreenUi();
       this.fullscreenBtn.blur();
     });
+    syncFullscreenUi();
     document.addEventListener('fullscreenchange', syncFullscreenUi);
     document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
 

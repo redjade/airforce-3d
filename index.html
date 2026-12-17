@@ -7,6 +7,12 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0b131d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Airforce 3D" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="icon" href="%BASE_URL%icon.svg" />
     <title>Airforce 3D · 두 기지, 31종의 항공기</title>
   </head>
   <body>
@@ -23,10 +29,20 @@
           <footer>
             <a id="online" href="?multi=1">멀티플레이</a>
             <a href="./licenses.html">출처 및 라이선스</a>
+            <button type="button" id="install-help">홈 화면에 추가</button>
           </footer>
         </div>
       </main>
     </div>
+    <dialog id="install-dialog" aria-labelledby="install-title">
+      <form method="dialog">
+        <h2 id="install-title">홈 화면에서 게임 열기</h2>
+        <p>iPhone과 iPad에서는 Safari의 공유 메뉴에서 <b>홈 화면에 추가</b>를 선택하세요. <b>웹 앱으로 열기</b>가 보이면 켜고 추가한 뒤 홈 화면의 게임 아이콘을 누르세요.</p>
+        <p>Android에서는 Chrome 메뉴에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 선택하세요.</p>
+        <p>가로로 돌리면 조작 공간이 넓어집니다. 게임을 시작하려면 인터넷 연결이 필요합니다.</p>
+        <button autofocus>닫기</button>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
