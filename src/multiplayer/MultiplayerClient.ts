@@ -35,6 +35,7 @@ export class MultiplayerClient {
   public connected = false;
   public playerId: string | null = null;
   public roomCode: string | null = null;
+  public inviteKey?: string;
   public lastError: string | null = null;
 
   constructor(handlers: MultiplayerClientHandlers = {}) {
@@ -114,6 +115,7 @@ export class MultiplayerClient {
         this.retryDelay = 1000;
         this.playerId = msg.playerId;
         this.roomCode = msg.roomCode;
+        this.inviteKey = msg.inviteKey;
         this.token = msg.sessionToken;
         this.saveToken(msg.roomCode, msg.sessionToken);
         this.handlers.onWelcome?.(msg.playerId, msg.roomCode, msg.reconnected);
@@ -209,6 +211,7 @@ export class MultiplayerClient {
   }
 
   public async joinRoom(opts: {
+    inviteKey?: string;
     roomCode: string;
     name: string;
     team?: TeamId;
@@ -338,6 +341,7 @@ export class MultiplayerClient {
     this.token = null;
     this.state = null;
     this.roomCode = null;
+    this.inviteKey = undefined;
     this.playerId = null;
   }
 
@@ -356,6 +360,8 @@ export class MultiplayerClient {
     try {
       const qs = roomCode ? `?room=${encodeURIComponent(roomCode)}` : '';
       const res = await fetch(this.endpoints.api + '/lan-info' + qs, {
+        headers: this.internet && roomCode && roomCode === this.roomCode && this.inviteKey
+          ? { Authorization: 'Bearer ' + this.inviteKey } : undefined,
         credentials: 'omit', signal: AbortSignal.timeout(4500), redirect: 'error',
       });
       if (!res.ok) return null;

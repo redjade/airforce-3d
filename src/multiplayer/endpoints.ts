@@ -16,10 +16,11 @@ export function multiplayerEndpoints(pageOrigin: string, configured?: string) {
   };
 }
 
-export function inviteUrl(gameUrl: string, roomCode?: string): string {
+export function inviteUrl(gameUrl: string, roomCode?: string, inviteKey?: string): string {
   const url = new URL(gameUrl);
   url.search = '';
   url.hash = '';
   if (roomCode) url.searchParams.set('room', roomCode);
+  if (roomCode && inviteKey) url.hash = 'invite=' + inviteKey;
   return url.href;
 }

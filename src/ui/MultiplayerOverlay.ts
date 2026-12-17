@@ -70,6 +70,7 @@ export class MultiplayerOverlay {
   private awardsBodyEl!: HTMLElement;
 
   private lastRoomCodeForQr: string | null = '__init__';
+  private invitation?: { code: string; key: string };
   private lanQrInFlight = false;
   private lastLanQrFailMs = 0;
   private lastRosterKey = '';
@@ -83,11 +84,22 @@ export class MultiplayerOverlay {
     this.engine = engine;
     this.buildDom();
     this.selectAlliance(this.engine.homeTeam);
+    if (this.engine.mpClient.internet) {
+      this.joinCodeInputEl.readOnly = true;
+      this.joinCodeInputEl.placeholder = '초대 링크로 열어 주세요';
+      (this.q('#mp-join-btn') as HTMLButtonElement).disabled = true;
+    }
 
     if (typeof window !== 'undefined') {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       if (roomParam && /^\d{4}$/.test(roomParam) &&
           (this.engine.mpClient.internet || !location.hostname.endsWith('.github.io'))) {
+        const key = /^#invite=([a-f0-9]{32})$/.exec(location.hash)?.[1];
+        if (key && this.engine.mpClient.internet) {
+          this.invitation = { code: roomParam, key };
+          (this.q('#mp-join-btn') as HTMLButtonElement).disabled = false;
+          history.replaceState(history.state, '', location.pathname + location.search);
+        }
         this.joinCodeInputEl.value = roomParam;
         this.engine.enterMultiplayerMode();
         this.setModalOpen(true);
@@ -128,17 +140,21 @@ export class MultiplayerOverlay {
     this.lanQrInFlight = true;
     try {
       this.lastRoomCodeForQr = roomCode;
+      this.q('#mp-copy-result').textContent = '';
+      this.qrRoomImgEl.removeAttribute('src');
+      this.qrImgEl.removeAttribute('src');
       this.qrRoomImgEl.classList.add('hidden');
       this.qrImgEl.classList.add('hidden');
       this.roomLanUrlEl.textContent = this.lanUrlEl.textContent = '멀티 서버 확인 중…';
       const info: LanInfoResponse | null = await this.engine.mpClient.fetchLanInfo(roomCode ?? undefined);
+      if (roomCode !== this.engine.mpClient.roomCode) return;
       if (!info) {
         this.lastLanQrFailMs = Date.now();
         this.lanUrlEl.textContent = this.roomLanUrlEl.textContent = this.engine.mpClient.offlineMessage;
         return;
       }
       this.lastLanQrFailMs = 0;
-      const joinUrl = inviteUrl(info.primaryUrl, roomCode ?? undefined);
+      const joinUrl = inviteUrl(info.primaryUrl, roomCode ?? undefined, this.engine.mpClient.inviteKey);
       this.lanUrlEl.textContent = '접속 가능 · ' + joinUrl;
       this.roomLanUrlEl.textContent = joinUrl;
       if (info.qrDataUrl) {
@@ -249,7 +265,7 @@ export class MultiplayerOverlay {
               </div>
 
               <div class="mp-panel">
-                <div class="mp-panel-title">2. 방 만들기 또는 QR/방코드 입장</div>
+                <div class="mp-panel-title">2. ${this.engine.mpClient.internet ? '새 방 만들기 또는 초대 링크·QR로 입장' : '방 만들기 또는 QR/방코드 입장'}</div>
                 <div class="mp-host-settings">
                   <div class="mp-chip-group">
                     <span>방식</span>
@@ -273,7 +289,7 @@ export class MultiplayerOverlay {
                     <button class="btn" data-host-voice="1">팀 무전(HTTPS)</button>
                   </div>
                 </div>
-                <button class="btn primary mp-big-btn" id="mp-create-btn">🏠 새 방 만들기 (4자리 코드 · QR 생성)</button>
+                <button class="btn primary mp-big-btn" id="mp-create-btn">🏠 새 방 만들기 (초대 QR 생성)</button>
 
                 <div class="mp-divider">또는 가족/친구 방 참여</div>
                 <div class="mp-join-row">
@@ -308,7 +324,7 @@ export class MultiplayerOverlay {
             <div class="mp-qr-strip">
               <img id="mp-qr-room-img" class="mp-qr-mini hidden" alt="Room QR" />
               <div style="font-size:11.5px;">
-                <div><strong>QR을 스캔하면 방 코드가 입력됩니다.</strong>
+                <div><strong>${this.engine.mpClient.internet ? '이 QR과 링크는 함께할 사람에게만 공유하세요.' : 'QR을 스캔하면 방 코드가 입력됩니다.'}</strong>
                   <button class="btn" id="mp-copy-invite">초대 링크 복사</button><span id="mp-copy-result" aria-live="polite"></span></div>
                 <div id="mp-room-lan-url" style="color:#7dd3fc;word-break:break-all;user-select:text;"></div>
                 <div id="mp-voice-status" style="color:#94a3b8;font-size:11px;"></div>
@@ -500,6 +516,7 @@ export class MultiplayerOverlay {
       if (!this.joinCodeInputEl.reportValidity()) return;
       void this.engine.mpJoinRoom({
         roomCode: code,
+        inviteKey: this.invitation?.code === code ? this.invitation.key : undefined,
         name: this.nameInputEl.value || '파일럿',
         team: this.selectedTeam,
         difficulty: this.selectedDifficulty,
@@ -577,6 +594,11 @@ export class MultiplayerOverlay {
     this.inRoomBoxEl.classList.toggle('hidden', !inRoom);
 
     if (inRoom && mp.state) {
+      if (this.invitation) {
+        this.invitation = undefined;
+        this.joinCodeInputEl.value = '';
+        (this.q('#mp-join-btn') as HTMLButtonElement).disabled = true;
+      }
       if (this.roomAircraftSelectEl.dataset.team !== mp.team) this.selectAlliance(mp.team);
       void this.refreshLanQr(mp.state.roomCode, false);
       const st = mp.state;
@@ -697,6 +719,12 @@ export class MultiplayerOverlay {
           });
         }
       }
+    } else if (this.lastRoomCodeForQr && this.lastRoomCodeForQr !== '__init__') {
+      this.lastRoomCodeForQr = null;
+      this.qrImgEl.removeAttribute('src');
+      this.qrRoomImgEl.removeAttribute('src');
+      this.roomLanUrlEl.textContent = this.lanUrlEl.textContent = '';
+      if (this.modalOpen) void this.refreshLanQr(null, true);
     }
 
     // 2. 기지 구경 플로팅 배너 (멀티 중 sightseeing 역할이고 모달이 닫혀 있을 때)

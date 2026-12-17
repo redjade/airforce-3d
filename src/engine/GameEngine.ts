@@ -906,6 +906,7 @@ export class GameEngine {
   }
 
   public async mpJoinRoom(opts: {
+    inviteKey?: string;
     roomCode: string;
     name: string;
     team: TeamId;

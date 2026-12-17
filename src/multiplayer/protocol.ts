@@ -162,7 +162,7 @@ export interface LanInfoResponse {
   port: number;
   wsPath: string;
   qrDataUrl: string;
-  activeRooms: number;
+  activeRooms?: number;
 }
 
 export type ClientToServerMessage =
@@ -178,6 +178,7 @@ export type ClientToServerMessage =
   | {
       type: 'join_room';
       resumeOnly?: boolean;
+      inviteKey?: string;
       roomCode: string;
       name: string;
       team?: TeamId;
@@ -291,6 +292,7 @@ export type ServerToClientMessage =
   | RoomDelta
   | {
       type: 'welcome';
+      inviteKey?: string;
       playerId: string;
       sessionToken: string;
       roomCode: string;
